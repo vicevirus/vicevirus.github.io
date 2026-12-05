@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import retry from 'async-retry'
 import { downloadAsset } from './asset-cache'
 import {
@@ -68,6 +69,107 @@ const blockChildrenCache = new Map<
 >()
 
 const numberOfRetry = 2
+type BlockManifest = {
+  version: number
+  databaseId: string
+  pages: Record<string, { edited: string; synced: boolean; reused: boolean; files: string[] }>
+  files: Record<string, string>
+}
+
+let blockManifest: BlockManifest | null | undefined
+const blockManifestPath = 'tmp/notion-blocks-manifest.json'
+let blockManifestStat: { ino: number; size: number; mtimeMs: number } | null = null
+const validatedPages = new Set<string>()
+
+function getBlockManifest(): BlockManifest | null {
+  if (fs.existsSync('tmp/.notion-cache.lock')) {
+    throw new Error('Notion block cache is being updated')
+  }
+  if (blockManifest !== undefined) {
+    if (blockManifest) {
+      const current = fs.statSync(blockManifestPath)
+      if (
+        !blockManifestStat ||
+        current.ino !== blockManifestStat.ino ||
+        current.size !== blockManifestStat.size ||
+        current.mtimeMs !== blockManifestStat.mtimeMs
+      ) {
+        throw new Error('Notion block cache changed during the build')
+      }
+    }
+    return blockManifest
+  }
+  if (!fs.existsSync(blockManifestPath)) {
+    if (
+      fs.existsSync('tmp') &&
+      fs.readdirSync('tmp').some((file) => file.endsWith('.json'))
+    ) {
+      throw new Error('Notion block cache has no valid manifest; run cache:fetch')
+    }
+    blockManifest = null
+    return null
+  }
+  const before = fs.statSync(blockManifestPath)
+  const manifest = JSON.parse(
+    fs.readFileSync(blockManifestPath, 'utf-8')
+  ) as BlockManifest
+  const after = fs.statSync(blockManifestPath)
+  if (
+    before.ino !== after.ino ||
+    before.size !== after.size ||
+    before.mtimeMs !== after.mtimeMs ||
+    fs.existsSync('tmp/.notion-cache.lock')
+  ) {
+    throw new Error('Notion block cache changed during the build')
+  }
+  if (
+    !manifest ||
+    manifest.version !== 1 ||
+    manifest.databaseId !== DATABASE_ID ||
+    !manifest.pages ||
+    typeof manifest.pages !== 'object' ||
+    Array.isArray(manifest.pages) ||
+    !manifest.files ||
+    typeof manifest.files !== 'object' ||
+    Array.isArray(manifest.files) ||
+    Object.values(manifest.pages).some(
+      (page) =>
+        !page ||
+        typeof page.edited !== 'string' ||
+        !Array.isArray(page.files) ||
+        typeof page.synced !== 'boolean' ||
+        typeof page.reused !== 'boolean'
+    ) ||
+    Object.values(manifest.files).some(
+      (hash) => typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)
+    )
+  ) {
+    throw new Error('Invalid Notion block cache manifest; run cache:fetch')
+  }
+  blockManifestStat = after
+  blockManifest = manifest
+  return manifest
+}
+
+function checkCachedPages(pages: responses.PageObject[]): void {
+  const manifest = getBlockManifest()
+  if (!manifest) return
+  if (
+    pages.length !== Object.keys(manifest.pages).length ||
+    pages.some((page) => manifest.pages[page.id]?.edited !== page.last_edited_time)
+  ) {
+    throw new Error('Notion pages changed since cache:fetch; refresh the block cache')
+  }
+  for (const page of pages) validatedPages.add(page.id)
+}
+
+// Only previously unchanged pages may reuse processed asset bytes from an
+// older build; edited/synced pages must fetch fresh signed asset URLs.
+export function isCachedPageUnchanged(pageId: string): boolean {
+  const manifest = getBlockManifest()
+  return !!manifest && validatedPages.has(pageId) && manifest.pages[pageId]?.reused === true
+}
+
 
 export async function getAllPosts(): Promise<Post[]> {
   if (postsCache !== null) {
@@ -139,6 +241,7 @@ export async function getAllPosts(): Promise<Post[]> {
     params['start_cursor'] = res.next_cursor as string
   }
 
+  checkCachedPages(results)
   postsCache = results
     .filter((pageObject) => _validPageObject(pageObject))
     .map((pageObject) => _buildPost(pageObject))
@@ -739,8 +842,24 @@ function _getBlockChildren(
 async function _retrieveBlockChildren(
   blockId: string
 ): Promise<responses.BlockObject[]> {
-  if (fs.existsSync(`tmp/${blockId}.json`)) {
-    return JSON.parse(fs.readFileSync(`tmp/${blockId}.json`, 'utf-8'))
+  const manifest = getBlockManifest()
+  if (manifest) {
+    const hash = Object.hasOwn(manifest.files, blockId)
+      ? manifest.files[blockId]
+      : null
+    if (!hash) {
+      throw new Error(`Notion block ${blockId} is not in the current cache`)
+    }
+    const file = `tmp/${blockId}.json`
+    const raw = fs.readFileSync(file)
+    if (createHash('sha256').update(raw).digest('hex') !== hash) {
+      throw new Error(`Invalid Notion block cache file ${file}`)
+    }
+    const blocks: unknown = JSON.parse(raw.toString('utf-8'))
+    if (!Array.isArray(blocks)) {
+      throw new Error(`Invalid Notion block children in ${file}`)
+    }
+    return blocks as responses.BlockObject[]
   }
 
   const results: responses.BlockObject[] = []
@@ -825,22 +944,8 @@ async function _getColumns(blockId: string): Promise<Column[]> {
 }
 
 async function _getSyncedBlockChildren(block: Block): Promise<Block[]> {
-  let originalBlock: Block = block
-  if (
-    block.SyncedBlock &&
-    block.SyncedBlock.SyncedFrom &&
-    block.SyncedBlock.SyncedFrom.BlockId
-  ) {
-    try {
-      originalBlock = await getBlock(block.SyncedBlock.SyncedFrom.BlockId)
-    } catch (err) {
-      console.log(`Could not retrieve the original synced_block. error: ${err}`)
-      return []
-    }
-  }
-
-  const children = await getAllBlocksByBlockId(originalBlock.Id)
-  return children
+  const originalId = block.SyncedBlock?.SyncedFrom?.BlockId || block.Id
+  return getAllBlocksByBlockId(originalId)
 }
 
 function _validPageObject(pageObject: responses.PageObject): boolean {

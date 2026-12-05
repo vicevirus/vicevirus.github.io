@@ -50,7 +50,7 @@ function assetCacheKey(url: URL): string {
     identity = stableUrl.href
   }
 
-  return `processed-v1:${createHash('sha256').update(identity).digest('hex')}`
+  return `processed-v2:${createHash('sha256').update(identity).digest('hex')}`
 }
 
 async function discardCache(key: string, integrity?: string): Promise<void> {
@@ -200,4 +200,49 @@ export function downloadAsset(url: URL): Promise<void> {
   })
   downloads.set(key, pending)
   return pending
+}
+
+// Only call this after the owning Notion page has been validated unchanged
+// against fresh page metadata. Expired signed URLs cannot be revalidated, but
+// the block's identity and previously processed bytes can be reused then.
+export async function restoreCachedAsset(url: URL): Promise<boolean> {
+  const key = assetCacheKey(url)
+  const cached = await cacache.get.info(cacheDirectory, key).catch(() => null)
+  if (
+    !cached ||
+    (typeof cached.metadata?.etag !== 'string' &&
+      typeof cached.metadata?.lastModified !== 'string')
+  ) {
+    return false
+  }
+
+  const directory = './public/notion/' + url.pathname.split('/').slice(-2)[0]
+  await mkdir(directory, { recursive: true })
+  const stagingDirectory = await mkdtemp(join(directory, '.notion-asset-'))
+  const stagedFile = join(stagingDirectory, 'asset')
+  try {
+    await pipeline(
+      cacache.get.stream.byDigest(cacheDirectory, cached.integrity, {
+        memoize: false,
+        size: cached.size,
+      }),
+      createWriteStream(stagedFile)
+    )
+    const filename = decodeURIComponent(url.pathname.split('/').slice(-1)[0])
+    await rename(stagedFile, `${directory}/${filename}`)
+    return true
+  } catch (error) {
+    if (
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      ['ENOENT', 'EINTEGRITY'].includes(String(error.code))
+    ) {
+      await discardCache(key, cached.integrity)
+      return false
+    }
+    throw error
+  } finally {
+    await rm(stagingDirectory, { recursive: true, force: true })
+  }
 }

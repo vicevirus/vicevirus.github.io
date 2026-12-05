@@ -34,14 +34,21 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Restore network caches
+      - name: Restore content and network caches
         uses: actions/cache@v6
         with:
-          path: .cache
-          key: blog-network-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'src/lib/notion/asset-cache.ts') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .cache
+            tmp
+          key: blog-build-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/blog-contents-cache.cjs', 'src/lib/notion/asset-cache.ts') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            blog-network-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'src/lib/notion/asset-cache.ts') }}-
+            blog-build-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/blog-contents-cache.cjs', 'src/lib/notion/asset-cache.ts') }}-
 
+      - name: Refresh changed Notion pages
+        run: pnpm run cache:fetch
+        env:
+          NOTION_API_SECRET: ${{ secrets.NOTION_API_SECRET }}
+          DATABASE_ID: ${{ secrets.DATABASE_ID }}
 
       - name: Build from Notion
         run: pnpm run build

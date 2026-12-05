@@ -9,7 +9,9 @@ import {
   getBlock,
   getAllBlocksByBlockId,
   downloadFile,
+  isCachedPageUnchanged,
 } from '../../lib/notion/client.ts'
+import { restoreCachedAsset } from '../../lib/notion/asset-cache.ts'
 import {
   getPostLink,
   filePath,
@@ -55,29 +57,20 @@ const fileAtacchedBlocks = extractTargetBlocks('image', blocks)
     return imageOrFile && imageOrFile.File && imageOrFile.File.Url
   })
 
-// Download files
+// Pages validated unchanged can reuse previously processed Notion files when
+// their signed URLs expire; edited pages always refresh the block and bytes.
+const unchangedPage = isCachedPageUnchanged(post.PageId)
 await Promise.all(
-  fileAtacchedBlocks
-    .map(async (block) => {
-      const expiryTime = (block.Image || block.File).File.ExpiryTime
-      if (Date.parse(expiryTime) > Date.now()) {
-        return Promise.resolve(block)
-      }
-      return getBlock(block.Id)
-    })
-    .map((promise) =>
-      promise.then((block) => {
-        let url!: URL
-        try {
-          url = new URL((block.Image || block.File).File.Url)
-        } catch {
-          console.log('Invalid file URL')
-          return Promise.reject()
-        }
-        return Promise.resolve(url)
-      })
-    )
-    .map((promise) => promise.then(downloadFile))
+  fileAtacchedBlocks.map(async (block) => {
+    const attachment = (block.Image || block.File).File
+    let url = new URL(attachment.Url)
+    if (!(Date.parse(attachment.ExpiryTime) > Date.now())) {
+      if (unchangedPage && (await restoreCachedAsset(url))) return
+      const refreshed = await getBlock(block.Id)
+      url = new URL((refreshed.Image || refreshed.File).File.Url)
+    }
+    await downloadFile(url)
+  })
 )
 
 const currentPostIndex = allPosts.findIndex((post) => post.Slug === slug)

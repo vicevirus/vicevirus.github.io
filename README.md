@@ -99,20 +99,20 @@ pnpm run dev
 
 ### Reading theme
 
-- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. Desktop categories sit beside the content in a compact, height-fit column without a full-height rail. Listings are wider; individual posts retain their bounded reading width.
+- The dark theme, responsive layout, and smooth anchor scrolling (disabled when reduced motion is preferred) live in `src/layouts/Layout.astro`. Listings and posts start at the same position beside the category column; post text stays at a readable width.
 - Posts use 18px body text with larger paragraph gaps. Related and recent posts appear below the content.
-- The side category menu shows category names on a first visit, remembers open/closed state in local storage, and marks the active tag with neutral text weight and an underline (including paginated tag routes). On narrow screens the category menu follows the content.
-- Tables of contents preserve their inline layout and dark hover styling. A persistent **Contents** button opens a native browser popover, closes on selection or Escape, and stays available without scrolling back up. Repeated heading names receive distinct anchors so each menu item reaches its own section.
+- The side category menu shows its full list on first visit, remembers subsequent open/closed choices locally, and underlines the active tag without a coloured overlay.
+- Tables of contents retain their inline links. A persistent **Contents** button opens a compact native popover and closes on selection or Escape; repeated heading names have distinct anchors.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
 - Lucide's Astro icons inherit the theme colours for attachments and page-link indicators. File links, bookmark cards, checklists, and table headers use the same readable dark palette.
 - Pushing to `main`, manually running **Publish blog to Pages**, or the weekly schedule runs `.github/workflows/pages.yml`. It uses Node.js 24, pnpm 12.26.0 (from `package.json`) with the committed lockfile, and the existing `NOTION_API_SECRET` and `DATABASE_ID` repository secrets. The build uploads one Pages artifact; the separate deployment job publishes it to the existing `github-pages` environment.
 - The app uses Astro 7 and the current Notion data-source API. `DATABASE_ID` still identifies the database; the integration discovers its first data source without another secret.
 - Sitemap generation uses the official Astro integration (`/sitemap-index.xml`), not a crawl of the previous live site. Math uses bundled KaTeX styles; diagrams use Mermaid's current rendering API.
-- `pnpm run cache:fetch` fetches published Notion blocks into the local `tmp/` cache without Nx or a cloud cache service. Run `pnpm run cache:purge` before a fresh build if the cache is stale.
+- `pnpm run cache:fetch` checks fresh published-page edit times, reuses unchanged block files in `tmp/`, refreshes edited and synced content, and removes unpublished pages. `pnpm run cache:purge` discards local block files.
 - Native dependency build permissions and the security update for the native installer's archive library are recorded in `pnpm-workspace.yaml`. `pnpm run lint` uses ESLint's flat configuration.
-- Actions restores `.cache/` across builds. Bookmark HTML uses HTTP freshness and revalidation via `make-fetch-happen`; processed assets use ETag/Last-Modified revalidation and integrity-checked `cacache` storage. `no-store` responses are not retained. Signed authentication parameters are excluded from asset cache identities.
-- Raw Notion block requests and duplicate downloads/previews share in-flight promises within a build. Notion text is fetched afresh each build unless the explicit `tmp/` cache command was used; Actions does not persist `tmp/`.
+- Actions restores both `.cache/` and `tmp/`, then runs `cache:fetch` before every build. Bookmark HTML uses HTTP freshness and revalidation via `make-fetch-happen`; processed assets use ETag/Last-Modified revalidation and integrity-checked `cacache` storage. `no-store` responses are not retained.
+- Raw Notion block requests and duplicate downloads/previews share in-flight promises within a build. Unchanged page attachments can reuse verified processed bytes after signed URLs expire. A missing or damaged cache refreshes from Notion or fails the build rather than silently publishing stale content.
 
 ### For more information
 
