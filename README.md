@@ -102,7 +102,7 @@ pnpm run dev
 - The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`.
 - Posts use 18px body text with larger paragraph gaps. The sidebar moves below the article on screens up to 960px wide.
 - The sidebar hides empty post sections, keeps recent links compact, and uses a native collapsible category menu instead of an always-visible tag wall.
-- Long Notion tables of contents use a labelled, collapsible “On this page” panel with a scrollable, indented section list.
+- Tables of contents preserve their existing layout and use a dark hover highlight with readable text instead of a near-white background.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
 - Pushing to `main`, manually running **Publish blog to Pages**, or the weekly schedule runs `.github/workflows/pages.yml`. It uses Node.js 24, pnpm 12.26.0 (from `package.json`) with the committed lockfile, and the existing `NOTION_API_SECRET` and `DATABASE_ID` repository secrets. The build uploads one Pages artifact; the separate deployment job publishes it to the existing `github-pages` environment.
