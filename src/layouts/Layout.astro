@@ -52,7 +52,7 @@ if (database.Cover) {
     <meta name="description" content={siteDescription} />
     <link rel="canonical" href={siteURL} />
     <link rel="sitemap" href={getStaticFilePath('/sitemap-index.xml')} />
-    <link rel="icon" type="image/svg+xml" href="/favicon1.ico" />
+    <link rel="icon" type="image/png" href={getStaticFilePath('/favicon.png')} />
     <meta property="og:url" content={siteURL} />
     <meta property="og:title" content={siteTitle} />
     <meta property="og:description" content={siteDescription} />
@@ -102,9 +102,9 @@ if (database.Cover) {
                     ) : database.Icon && database.Icon.Type === 'file' ? (
                       <>
                         <img
-                          src="/images/snorlax_image/snorlax.gif"
+                          src={getStaticFilePath('/images/oshawott.gif')}
                           class="custom-icon"
-                          alt="Site icon image"
+                          alt="Animated Oshawott"
                         />
                         {database.Title}
                       </>
@@ -270,7 +270,11 @@ if (database.Cover) {
     vertical-align: sub;
   }
   main header h1 a img.custom-icon {
-    border-radius: var(--radius);
+    width: 1.2em;
+    height: 1.5em;
+    object-fit: contain;
+    image-rendering: pixelated;
+    vertical-align: middle;
   }
 
   main header div.description {
