@@ -4,16 +4,28 @@ import { ListTree, X } from '@lucide/astro'
 import ContentsLinks from './ContentsLinks.astro'
 
 export interface Props {
-  block: Block
+  block?: Block
   headings: Block[]
 }
 
 const { block, headings } = Astro.props
-const panelId = `contents-${block.Id}`
+const color = block?.TableOfContents?.Color || 'default'
+const panelId = block ? `contents-${block.Id}` : 'contents-auto'
 const titleId = `${panelId}-title`
 ---
 
-<ContentsLinks headings={headings} color={block.TableOfContents.Color} />
+{
+  block ? (
+    <ContentsLinks headings={headings} color={color} />
+  ) : (
+    <details class="automatic-contents">
+      <summary>On this page <span>{headings.length} sections</span></summary>
+      <div class="automatic-links">
+        <ContentsLinks headings={headings} color={color} />
+      </div>
+    </details>
+  )
+}
 {
   headings.length > 0 && (
     <>
@@ -28,7 +40,7 @@ const titleId = `${panelId}-title`
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <ContentsLinks headings={headings} color={block.TableOfContents.Color} />
+        <ContentsLinks headings={headings} color={color} />
       </nav>
     </>
   )
@@ -56,6 +68,31 @@ const titleId = `${panelId}-title`
 </script>
 
 <style>
+  .automatic-contents {
+    margin: 1.5rem 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .automatic-contents summary {
+    padding: 0.8rem 1rem;
+    color: var(--fg);
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .automatic-contents summary span {
+    margin-left: 0.4rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  .automatic-links {
+    max-height: min(18rem, 50vh);
+    overflow-y: auto;
+    padding: 0.5rem 1rem 1rem;
+    border-top: 1px solid var(--border);
+  }
   .contents-trigger {
     position: fixed;
     right: 1rem;

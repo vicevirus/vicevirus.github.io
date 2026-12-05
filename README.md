@@ -102,7 +102,7 @@ pnpm run dev
 - The dark theme, responsive layout, and reduced-motion-aware smooth anchor scrolling live in `src/layouts/Layout.astro`. The homepage and posts share one centered reading column beside the side categories.
 - Posts use 18px body text with larger paragraph gaps. Related and recent posts appear below the content.
 - The side category menu shows its full list on first visit, remembers subsequent open/closed choices locally, and underlines the active tag without a coloured overlay.
-- Tables of contents retain their inline links. A persistent **Contents** button opens a compact native popover and closes on selection or Escape; repeated heading names have distinct anchors.
+- Posts with four or more top-level headings get a compact, collapsed automatic table of contents unless a Notion TOC is already present. Authored TOCs keep their existing placement. Long posts retain the floating **Contents** menu; repeated heading names use distinct anchors. Every post also has a **Back to top** link that appears after scrolling past the article start.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
 - Lucide's Astro icons inherit the theme colours for attachments and page-link indicators. File links, bookmark cards, checklists, and table headers use the same readable dark palette.

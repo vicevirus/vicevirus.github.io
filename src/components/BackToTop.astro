@@ -1,0 +1,62 @@
+---
+import { ArrowUp } from '@lucide/astro'
+
+interface Props {
+  hasContents: boolean
+}
+
+const { hasContents } = Astro.props
+---
+
+<a
+  class={`back-to-top${hasContents ? ' with-contents' : ''}`}
+  href="#page-top"
+  aria-label="Back to top"
+  data-back-to-top
+  hidden
+>
+  <ArrowUp size={18} aria-hidden="true" />
+  <span>Top</span>
+</a>
+
+<script>
+  const control = document.querySelector<HTMLAnchorElement>('[data-back-to-top]')
+  const sentinel = document.querySelector('.post-body .top-sentinel')
+  if (control && sentinel) {
+    const observer = new IntersectionObserver(([entry]) => {
+      control.hidden = entry.isIntersecting
+    })
+    observer.observe(sentinel)
+  }
+</script>
+
+<style>
+  .back-to-top {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 29;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--fg);
+    font-size: 0.875rem;
+    line-height: 1.2;
+    text-decoration: none;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  }
+  .back-to-top.with-contents {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  .back-to-top:hover {
+    border-color: var(--muted);
+    color: var(--fg);
+  }
+  .back-to-top[hidden] {
+    display: none;
+  }
+</style>

@@ -1,5 +1,8 @@
 ---
 import type { Block } from '../lib/interfaces.ts'
+import { extractTargetBlocks } from '../lib/blog-helpers.ts'
+import TableOfContents from './notion-blocks/TableOfContents.astro'
+import BackToTop from './BackToTop.astro'
 import NotionBlocks from './NotionBlocks.astro'
 
 export interface Props {
@@ -7,14 +10,33 @@ export interface Props {
 }
 
 const { blocks } = Astro.props
+
+const headings = blocks.filter((block) =>
+  ['heading_1', 'heading_2', 'heading_3'].includes(block.Type)
+)
+const hasAuthoredContents =
+  extractTargetBlocks('table_of_contents', blocks).length > 0
+const showAutomaticContents = !hasAuthoredContents && headings.length >= 4
+const hasContents = headings.length > 0 && (hasAuthoredContents || showAutomaticContents)
 ---
 
 <div class="post-body">
-  <NotionBlocks blocks={blocks} isRoot={true} />
+  <span class="top-sentinel" aria-hidden="true"></span>
+  {showAutomaticContents && <TableOfContents headings={headings} />}
+  <NotionBlocks blocks={blocks} headings={headings} />
+  <BackToTop hasContents={hasContents} />
 </div>
 
 <style>
   .post-body {
+    position: relative;
     padding: 0.5rem 0;
+  }
+  .top-sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
   }
 </style>
