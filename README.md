@@ -99,7 +99,7 @@ pnpm run dev
 
 ### Reading theme
 
-- The dark theme, responsive layout, and smooth anchor scrolling (disabled when reduced motion is preferred) live in `src/layouts/Layout.astro`. Listings and posts start at the same position beside the category column; post text stays at a readable width.
+- The dark theme, responsive layout, and reduced-motion-aware smooth anchor scrolling live in `src/layouts/Layout.astro`. The homepage and posts share one centered reading column beside the side categories.
 - Posts use 18px body text with larger paragraph gaps. Related and recent posts appear below the content.
 - The side category menu shows its full list on first visit, remembers subsequent open/closed choices locally, and underlines the active tag without a coloured overlay.
 - Tables of contents retain their inline links. A persistent **Contents** button opens a compact native popover and closes on selection or Escape; repeated heading names have distinct anchors.
