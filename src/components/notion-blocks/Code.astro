@@ -78,11 +78,12 @@ const grammer =
   .code {
     display: block;
     width: 100%;
-    margin-bottom: 0.6rem;
+    margin: 1.25rem 0;
   }
   .code > div {
-    background: black;
-    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
   }
   .code > div div {
     display: flex;
@@ -93,38 +94,35 @@ const grammer =
     width: 4rem;
     border: 0;
     border-radius: var(--radius);
-    background-color: rgba(227, 226, 224, 0.5);
-    color: black;
+    padding: 0.35rem 0.5rem;
+    background-color: var(--border);
+    color: var(--fg);
     line-height: 1.2rem;
     cursor: pointer;
   }
   .code pre {
     display: block;
     overflow: auto;
-    padding: 0.8rem 2rem 2rem;
-    font-size: 0.9rem;
-    line-height: 1.2rem;
+    padding: 1rem 1.25rem 1.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
     white-space: pre;
-    width: 100px;
-    min-width: 100%;
-    overflow-x: auto;
-    &::-webkit-scrollbar {
-      height: 10px;
-    }
-    &::-webkit-scrollbar-thumb {
-      background: rgb(211, 209, 203);
-    }
-    &::-webkit-scrollbar-track {
-      background: rgb(237, 236, 233);
-    }
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: normal;
+    word-break: normal;
+    scrollbar-color: var(--muted) var(--surface);
   }
   .code pre.mermaid {
     padding: 2rem;
   }
   .code pre code {
-    color: white;
+    color: var(--fg);
+    font-size: inherit;
+    line-height: inherit;
+    text-shadow: none;
     padding: 0;
-    background: black !important;
+    background: transparent;
     border-radius: 0;
   }
 </style>

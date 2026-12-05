@@ -41,22 +41,22 @@ const { block, headings } = Astro.props
 <style>
   .callout {
     display: flex;
-    margin: 0.4rem auto;
-    padding: 16px 12px;
+    margin: 1.25rem auto;
+    padding: 18px;
     width: 100%;
-    font-size: 1rem;
+    font-size: 1.125rem;
     font-weight: 400;
-    line-height: 1.6rem;
+    line-height: 1.85;
     border-radius: 3px;
     border-width: 1px;
     border-style: solid;
-    border-color: transparent;
-    color: black; !important
-    background: rgba(235, 236, 237, 0.6);
+    border-color: var(--border);
+    color: var(--fg);
+    background: var(--surface);
   }
   .callout div {
     margin: 0;
-    line-height: 1.5rem;
+    line-height: inherit;
   }
   .callout div:first-child {
     margin-right: 0.7rem;

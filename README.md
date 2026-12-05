@@ -96,6 +96,14 @@ npm run dev
 3. Open [http://localhost:3000](http://localhost:3000) in your browser
 4. Press `Ctrl+C` in the terminal to stop
 
+### Reading theme
+
+- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`.
+- Posts use 18px body text with larger paragraph gaps. The sidebar moves below the article on screens up to 960px wide.
+- Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
+- `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
+- Pushing to `main` runs `.github/workflows/deploy.yml` to build from Notion and deploy to GitHub Pages.
+
 ### For more information
 
 See [wiki](https://github.com/otoyo/astro-notion-blog/wiki).
