@@ -11,7 +11,7 @@ export interface Props {
 
 const { block, headings } = Astro.props
 
-const id = buildHeadingId(block.Heading2)
+const id = buildHeadingId(block, headings)
 ---
 
 {

@@ -1,0 +1,43 @@
+---
+import type { Block } from '../../lib/interfaces.ts'
+import { buildHeadingId } from '../../lib/blog-helpers.ts'
+import { snakeToKebab } from '../../lib/style-helpers.ts'
+import '../../styles/notion-color.css'
+
+interface Props {
+  headings: Block[]
+  color: string
+}
+
+const { headings, color } = Astro.props
+---
+
+<div class="table-of-contents">
+  {headings.map((block) => {
+    const heading = block.Heading1 || block.Heading2 || block.Heading3
+    const depth = block.Type === 'heading_3' ? 2 : block.Type === 'heading_2' ? 1 : 0
+    return (
+      <a href={`#${buildHeadingId(block, headings)}`} class={`${snakeToKebab(color)} indent-${depth}`}>
+        {heading.RichTexts.map((text) => text.PlainText).join('')}
+      </a>
+    )
+  })}
+</div>
+
+<style>
+  a {
+    display: block;
+    border-radius: 4px;
+    line-height: 1.8rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: underline;
+  }
+  a:hover {
+    background: var(--surface);
+    color: var(--fg);
+    text-decoration-color: var(--accent);
+  }
+  a.indent-1 { padding-left: 1.5rem; }
+  a.indent-2 { padding-left: 3rem; }
+</style>

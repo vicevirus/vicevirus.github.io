@@ -51,7 +51,7 @@ for (let i = startPage; i <= endPage; i++) {
     height: 3rem;
     margin: 0 0.4rem;
     border-radius: var(--radius);
-    background: black;
+    background: var(--surface);
     color: inherit;
     font-size: 0.85rem;
     text-align: center;
@@ -60,7 +60,8 @@ for (let i = startPage; i <= endPage; i++) {
     line-height: 3rem;
   }
   .pagination a:hover:not(.inactive) {
-    background: gray;
+    background: var(--border);
+    color: var(--fg);
   }
   .pagination a.inactive {
     color: #999;

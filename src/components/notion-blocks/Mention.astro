@@ -3,7 +3,7 @@ import type { Post } from '../../lib/interfaces.ts'
 import { getPostByPageId } from '../../lib/notion/client'
 import { getPostLink } from '../../lib/blog-helpers.ts'
 import '../../styles/notion-color.css'
-import arrow from '../../images/icon-arrow-link.svg'
+import { ArrowUpRight } from '@lucide/astro'
 
 export interface Props {
   pageId: string
@@ -33,7 +33,7 @@ if (pageId) {
           ) : (
             '📄'
           )}
-          <img src={arrow.src} class="icon-link" alt="Arrow icon of a page link" />
+          <ArrowUpRight class="icon-link" size={12} aria-hidden="true" />
         </span>
         <span class="text">{post.Title}</span>
       </>
@@ -42,7 +42,7 @@ if (pageId) {
     <a class="link">
       <span class="icon">
         🚫
-        <img src={arrow.src} class="icon-link" alt="Arrow icon of a page link" />
+        <ArrowUpRight class="icon-link" size={12} aria-hidden="true" />
       </span>
       <span class="text not-found">Post not found</span>
     </a>
@@ -67,13 +67,12 @@ if (pageId) {
     flex-shrink: 0;
     position: relative;
   }
-  span.icon img.icon-link {
+  span.icon :global(.icon-link) {
     display: block;
     position: absolute;
-    top: 1em;
-    right: 0;
-    width: 8px;
-    height: 8px;
+    bottom: 0;
+    right: -0.2rem;
+    color: var(--accent);
   }
   span.text {
     color: var(--fg);

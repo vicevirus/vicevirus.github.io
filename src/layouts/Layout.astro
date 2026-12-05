@@ -173,8 +173,8 @@ if (database.Cover) {
 
   .container > div {
     display: flex;
-    max-width: 1200px;
-    margin: 0;
+    max-width: 1440px;
+    margin: 0 auto;
   }
   @media (max-width: 960px) {
     .container > div {
@@ -196,8 +196,8 @@ if (database.Cover) {
 
   aside {
     order: 1;
-    flex: 0 0 240px;
-    width: 240px;
+    flex: 0 0 200px;
+    width: 200px;
     padding: 32px 16px;
     background-color: transparent;
     border-right: 1px solid var(--border);
@@ -222,9 +222,12 @@ if (database.Cover) {
   }
 
   div.content {
-    max-width: 800px;
+    max-width: 1120px;
     margin: 0 auto;
     padding: 28px 40px;
+  }
+  div.content:has(.post-body) {
+    max-width: 800px;
   }
   @media (max-width: 960px) {
     div.content {
@@ -283,7 +286,7 @@ if (database.Cover) {
     }
   }
   main footer span {
-    color: #777;
+    color: var(--muted);
   }
   main footer a {
     color: inherit;

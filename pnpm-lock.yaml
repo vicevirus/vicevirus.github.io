@@ -194,6 +194,9 @@ importers:
       '@astrojs/sitemap':
         specifier: ^3.7.7
         version: 3.7.7
+      '@lucide/astro':
+        specifier: ^1.88.0
+        version: 1.88.0(astro@7.4.14(@types/node@24.19.4)(yaml@2.9.1))
       '@notionhq/client':
         specifier: ^5.34.0
         version: 5.34.0
@@ -810,6 +813,11 @@ packages:
   '@kikobeats/time-span@1.0.14':
     resolution: {integrity: sha512-rAsk1KIWnqt2rtnXhXmNKXdjDlMCIdOKPogi6RwXXOwvqTgwmxss8KGB50ot7tBIxXSXbfc7voZXgJqPJ7bX6g==}
     engines: {node: '>= 18'}
+
+  '@lucide/astro@1.88.0':
+    resolution: {integrity: sha512-Ozvoq+rElRjFMKcELlRnIdvYCPk3/Qdggt/SKH8uFk1tzMMMcZEO9mnEq/gCFixHvb/zISwuxdPXzSoSqP2doQ==}
+    peerDependencies:
+      astro: ^4 || ^5 || ^6 || ^7
 
   '@mermaid-js/parser@2.0.1':
     resolution: {integrity: sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==}
@@ -3432,6 +3440,10 @@ snapshots:
   '@keyv/serialize@1.1.1': {}
 
   '@kikobeats/time-span@1.0.14': {}
+
+  '@lucide/astro@1.88.0(astro@7.4.14(@types/node@24.19.4)(yaml@2.9.1))':
+    dependencies:
+      astro: 7.4.14(@types/node@24.19.4)(yaml@2.9.1)
 
   '@mermaid-js/parser@2.0.1':
     dependencies:

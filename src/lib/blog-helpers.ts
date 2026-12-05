@@ -167,7 +167,8 @@ export const getDateStr = (date: string) => {
   return y + '-' + m + '-' + d
 }
 
-export const buildHeadingId = (heading: Heading1 | Heading2 | Heading3) => {
+const headingText = (heading: Heading1 | Heading2 | Heading3 | undefined) => {
+  if (!heading) throw new Error('Expected a heading block when building an anchor')
   return heading.RichTexts.map((richText: RichText) => {
     if (!richText.Text) {
       return ''
@@ -176,6 +177,17 @@ export const buildHeadingId = (heading: Heading1 | Heading2 | Heading3) => {
   })
     .join()
     .trim()
+}
+
+export const buildHeadingId = (block: Block, headings: Block[]) => {
+  const base = headingText(block.Heading1 || block.Heading2 || block.Heading3)
+  let occurrence = 0
+  for (const candidate of headings) {
+    const heading = candidate.Heading1 || candidate.Heading2 || candidate.Heading3
+    if (headingText(heading) === base) occurrence++
+    if (candidate.Id === block.Id) break
+  }
+  return occurrence > 1 ? `${base}-${occurrence}` : base
 }
 
 export const isTweetURL = (url: URL): boolean => {

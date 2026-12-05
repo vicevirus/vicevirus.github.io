@@ -40,15 +40,17 @@ const { block, headings } = Astro.props
 
 <style>
   .to-do {
-    color: #222;
+    color: var(--fg);
     font-weight: 400;
-    font-size: 1rem;
-    line-height: 1.8rem;
+    font-size: 1.125rem;
+    line-height: 1.85;
     padding-inline-start: 1rem;
   }
   .to-do > div {
   }
   .to-do > div > input {
+    accent-color: var(--accent);
+    opacity: 1;
   }
   .to-do > div > s {
     color: var(--accents-3);

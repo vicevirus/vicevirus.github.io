@@ -99,12 +99,13 @@ pnpm run dev
 
 ### Reading theme
 
-- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. The desktop shell is left-aligned to avoid an extra outer gutter; the article keeps its bounded reading width.
+- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. Desktop listings use a wider column beside a slim sidebar; individual posts retain their bounded reading width.
 - Posts use 18px body text with larger paragraph gaps. The sidebar moves below the article on screens up to 960px wide.
 - The sidebar hides empty post sections, keeps recent links compact, and uses a native collapsible category menu instead of an always-visible tag wall.
-- Tables of contents preserve their existing layout and use a dark hover highlight with readable text instead of a near-white background.
+- Tables of contents preserve their inline layout and dark hover styling. A persistent **Contents** button opens a native browser popover, closes on selection or Escape, and stays available without scrolling back up. Repeated heading names receive distinct anchors so each menu item reaches its own section.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
+- Lucide's Astro icons inherit the theme colours for attachments and page-link indicators. File links, bookmark cards, checklists, and table headers use the same readable dark palette.
 - Pushing to `main`, manually running **Publish blog to Pages**, or the weekly schedule runs `.github/workflows/pages.yml`. It uses Node.js 24, pnpm 12.26.0 (from `package.json`) with the committed lockfile, and the existing `NOTION_API_SECRET` and `DATABASE_ID` repository secrets. The build uploads one Pages artifact; the separate deployment job publishes it to the existing `github-pages` environment.
 - The app uses Astro 7 and the current Notion data-source API. `DATABASE_ID` still identifies the database; the integration discovers its first data source without another secret.
 - Sitemap generation uses the official Astro integration (`/sitemap-index.xml`), not a crawl of the previous live site. Math uses bundled KaTeX styles; diagrams use Mermaid's current rendering API.

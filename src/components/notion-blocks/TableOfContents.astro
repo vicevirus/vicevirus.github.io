@@ -1,64 +1,118 @@
 ---
-import type * as interfaces from '../../lib/interfaces.ts'
-import { buildHeadingId } from '../../lib/blog-helpers.ts'
-import { snakeToKebab } from '../../lib/style-helpers.ts'
-import '../../styles/notion-color.css'
+import type { Block } from '../../lib/interfaces.ts'
+import { ListTree, X } from '@lucide/astro'
+import ContentsLinks from './ContentsLinks.astro'
 
 export interface Props {
-  block: interfaces.Block
-  headings: interfaces.Block[]
+  block: Block
+  headings: Block[]
 }
 
 const { block, headings } = Astro.props
+const panelId = `contents-${block.Id}`
+const titleId = `${panelId}-title`
 ---
 
-<div class="table-of-contents">
-  {
-    headings.map((headingBlock: interfaces.Block) => {
-      const heading =
-        headingBlock.Heading1 || headingBlock.Heading2 || headingBlock.Heading3
+<ContentsLinks headings={headings} color={block.TableOfContents.Color} />
+{
+  headings.length > 0 && (
+    <>
+      <button class="contents-trigger" popovertarget={panelId}>
+        <ListTree size={18} aria-hidden="true" />
+        Contents
+      </button>
+      <nav id={panelId} popover data-contents-popover aria-labelledby={titleId}>
+        <header>
+          <h2 id={titleId}>On this page</h2>
+          <button popovertarget={panelId} popovertargetaction="hide" aria-label="Close contents">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <ContentsLinks headings={headings} color={block.TableOfContents.Color} />
+      </nav>
+    </>
+  )
+}
 
-      let indentClass = ''
-      if (headingBlock.Type === 'heading_2') {
-        indentClass = 'indent-1'
-      } else if (headingBlock.Type === 'heading_3') {
-        indentClass = 'indent-2'
+<script>
+  document.querySelectorAll<HTMLElement>('[data-contents-popover]').forEach((panel) => {
+    panel.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a[href^="#"]')) {
+        panel.hidePopover()
       }
-
-      return (
-        <a
-          href={`#${buildHeadingId(heading)}`}
-          class={`table-of-contents ${snakeToKebab(
-            block.TableOfContents.Color
-          )} ${indentClass}`}
-        >
-          {heading.RichTexts.map(
-            (richText: interfaces.RichText) => richText.PlainText
-          ).join('')}
-        </a>
-      )
     })
-  }
-</div>
+  })
+</script>
 
 <style>
-  .table-of-contents > a {
-    display: block;
-    border-radius: 4px;
-    line-height: 1.8rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-    text-decoration: underline;
-  }
-  .table-of-contents > a:hover {
+  .contents-trigger {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
     background: var(--surface);
     color: var(--fg);
-    text-decoration-color: var(--accent);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
   }
-  .table-of-contents > a.indent-1 {
-    padding-left: 1.5rem;
+  .contents-trigger:hover {
+    border-color: var(--accent);
   }
-  .table-of-contents > a.indent-2 {
-    padding-left: 3rem;
+  nav[popover] {
+    position: fixed;
+    inset: auto 1rem calc(4.5rem + env(safe-area-inset-bottom)) auto;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: min(60dvh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
+    scrollbar-color: var(--muted) var(--surface);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  header button {
+    display: inline-flex;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  header button:hover {
+    color: var(--fg);
+    background: var(--border);
+  }
+  nav :global(.table-of-contents > a) {
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+    color: var(--fg);
+  }
+  nav :global(.table-of-contents > a:hover) {
+    background: var(--border);
   }
 </style>
