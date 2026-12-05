@@ -75,7 +75,7 @@ const titleId = `${panelId}-title`
     box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
   }
   .contents-trigger:hover {
-    border-color: var(--accent);
+    border-color: var(--muted);
   }
   nav[popover] {
     position: fixed;
@@ -145,7 +145,9 @@ const titleId = `${panelId}-title`
     color: var(--muted);
   }
   nav :global(.table-of-contents > a[aria-current='location']) {
-    color: var(--accent);
-    background: var(--border);
+    color: var(--fg);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>

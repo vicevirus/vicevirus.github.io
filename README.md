@@ -99,9 +99,9 @@ pnpm run dev
 
 ### Reading theme
 
-- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. Listings use a wider centered column; individual posts retain their bounded reading width. There is no empty sidebar rail.
+- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. Desktop categories sit beside the content in a compact, height-fit column without a full-height rail. Listings are wider; individual posts retain their bounded reading width.
 - Posts use 18px body text with larger paragraph gaps. Related and recent posts appear below the content.
-- The header category menu shows category names on a first visit, remembers open/closed state in local storage, and highlights the active tag (including paginated tag routes).
+- The side category menu shows category names on a first visit, remembers open/closed state in local storage, and marks the active tag with neutral text weight and an underline (including paginated tag routes). On narrow screens the category menu follows the content.
 - Tables of contents preserve their inline layout and dark hover styling. A persistent **Contents** button opens a native browser popover, closes on selection or Escape, and stays available without scrolling back up. Repeated heading names receive distinct anchors so each menu item reaches its own section.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.

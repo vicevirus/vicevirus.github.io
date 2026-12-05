@@ -117,16 +117,13 @@ if (database.Cover) {
               <div class="description">
                 <p>{database.Description}</p>
               </div>
-              <div class="category-navigation">
-                <BlogTagsLink heading="Tags / Categories" tags={tags} />
-              </div>
               
             </header>
             
 
             <slot name="main" />
 
-            <aside>
+            <aside class="related-navigation">
               <slot name="aside" />
             </aside>
 
@@ -142,6 +139,9 @@ if (database.Cover) {
             </footer>
           </div>
         </main>
+        <aside class="category-sidebar">
+          <BlogTagsLink heading="Tags / Categories" tags={tags} />
+        </aside>
 
       </div>
     </div>
@@ -177,25 +177,46 @@ if (database.Cover) {
   }
 
   .container > div {
-    max-width: 1120px;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: start;
+    max-width: 1440px;
     margin: 0 auto;
   }
-
-  .category-navigation {
-    margin-top: 1rem;
+  main {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
   }
-
-  aside {
+  .category-sidebar {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 1rem;
+    padding: 28px 12px;
+  }
+  .related-navigation {
     padding: 1.5rem 0;
     border-top: 1px solid var(--border);
   }
-  aside:not(:has(:global(.blog-posts-link))) {
+  .related-navigation:not(:has(:global(.blog-posts-link))) {
     display: none;
   }
-  aside :global(.aside) {
+  .related-navigation :global(.aside) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: 1.5rem;
+  }
+  @media (max-width: 960px) {
+    .container > div {
+      display: block;
+    }
+    .category-sidebar {
+      position: static;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 24px 18px;
+    }
   }
 
   div.cover {
@@ -314,6 +335,7 @@ if (database.Cover) {
   * {
     box-sizing: border-box;
     overflow-wrap: break-word;
+    -webkit-tap-highlight-color: rgb(255 255 255 / 12%);
   }
 
   html,
@@ -353,8 +375,13 @@ if (database.Cover) {
   a:focus-visible,
   button:focus-visible,
   summary:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--fg);
     outline-offset: 4px;
+  }
+
+  ::selection {
+    background: #414751;
+    color: #fff;
   }
 
   mark {
