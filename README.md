@@ -99,7 +99,7 @@ pnpm run dev
 
 ### Reading theme
 
-- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`.
+- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. The desktop shell is left-aligned to avoid an extra outer gutter; the article keeps its bounded reading width.
 - Posts use 18px body text with larger paragraph gaps. The sidebar moves below the article on screens up to 960px wide.
 - The sidebar hides empty post sections, keeps recent links compact, and uses a native collapsible category menu instead of an always-visible tag wall.
 - Tables of contents preserve their existing layout and use a dark hover highlight with readable text instead of a near-white background.
