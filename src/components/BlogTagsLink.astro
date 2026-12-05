@@ -1,8 +1,6 @@
 ---
 import type { SelectProperty } from '../lib/interfaces.ts'
 import { getTagLink } from '../lib/blog-helpers.ts'
-import NoContents from './NoContents.astro'
-import '../styles/notion-color.css'
 
 export interface Props {
   heading: string
@@ -12,51 +10,55 @@ export interface Props {
 const { heading, tags } = Astro.props
 ---
 
-<div class="blog-tags-link">
-  <h2>{heading}</h2>
-  {
-    tags.length === 0 ? (
-      <NoContents contents={tags} />
-    ) : (
-      <ul>
-        {tags.map((tag: SelectProperty) => (
-          <li>
-            <a href={getTagLink(tag.name)} class={`tag ${tag.color}`}>
-              {tag.name}
-            </a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
-</div>
+{
+  tags.length > 0 && (
+    <details class="blog-tags-link">
+      <summary>{heading}</summary>
+      <nav aria-label={heading}>
+        <ul>
+          {tags.map((tag: SelectProperty) => (
+            <li><a href={getTagLink(tag.name)}>{tag.name}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </details>
+  )
+}
 
 <style>
   .blog-tags-link {
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
   }
-  .blog-tags-link h2 {
-    margin: 0;
-    padding-left: 0.4rem;
-    color: white;
-    font-size: 0.95rem;
-  }
-  .blog-tags-link ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    list-style-type: none;
-    padding: 0;
-    margin: 0.75rem 0 1.5rem;
-  }
-  .blog-tags-link ul li {
-    font-size: 0.9rem;
+  summary {
+    padding: 0.5rem;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
     line-height: 1.5;
   }
-  .blog-tags-link ul li a {
-    display: inline-block;
-    min-width: 0;
+  summary:hover {
+    color: var(--fg);
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 2px;
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+  }
+  a {
+    display: block;
+    padding: 0.4rem 0.5rem;
     border-radius: 5px;
-    padding: 5px 8px;
-    line-height: 1.4;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  a:hover {
+    color: var(--fg);
+    background: var(--surface);
   }
 </style>
