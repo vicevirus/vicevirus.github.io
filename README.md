@@ -102,7 +102,7 @@ npm run dev
 - Posts use 18px body text with larger paragraph gaps. The sidebar moves below the article on screens up to 960px wide.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
-- Pushing to `main` runs `.github/workflows/deploy.yml` to build from Notion and deploy to GitHub Pages.
+- Pushing to `main`, manually running **Publish blog to Pages**, or the weekly schedule runs `.github/workflows/pages.yml`. It uses Node.js 22, pnpm 8.1.0 with the committed lockfile, and the existing `NOTION_API_SECRET` and `DATABASE_ID` repository secrets. The build uploads one Pages artifact; the separate deployment job publishes it to the existing `github-pages` environment.
 
 ### For more information
 
