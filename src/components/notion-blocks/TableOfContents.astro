@@ -12,52 +12,79 @@ export interface Props {
 const { block, headings } = Astro.props
 ---
 
-<div class="table-of-contents">
-  {
-    headings.map((headingBlock: interfaces.Block) => {
-      const heading =
-        headingBlock.Heading1 || headingBlock.Heading2 || headingBlock.Heading3
-
-      let indentClass = ''
-      if (headingBlock.Type === 'heading_2') {
-        indentClass = 'indent-1'
-      } else if (headingBlock.Type === 'heading_3') {
-        indentClass = 'indent-2'
-      }
-
-      return (
-        <a
-          href={`#${buildHeadingId(heading)}`}
-          class={`table-of-contents ${snakeToKebab(
-            block.TableOfContents.Color
-          )} ${indentClass}`}
-        >
-          {heading.RichTexts.map(
-            (richText: interfaces.RichText) => richText.PlainText
-          ).join('')}
-        </a>
-      )
-    })
-  }
-</div>
+{
+  headings.length > 0 && (
+    <details class={`table-of-contents ${snakeToKebab(block.TableOfContents.Color)}`}>
+      <summary>On this page <span>{headings.length} sections</span></summary>
+      <nav aria-label="Table of contents">
+        <ul>
+          {headings.map((headingBlock: interfaces.Block) => {
+            const heading = headingBlock.Heading1 || headingBlock.Heading2 || headingBlock.Heading3
+            const depth = headingBlock.Type === 'heading_3' ? 2 : headingBlock.Type === 'heading_2' ? 1 : 0
+            return (
+              <li>
+                <a href={`#${buildHeadingId(heading)}`} class={`indent-${depth}`}>
+                  {heading.RichTexts.map((richText: interfaces.RichText) => richText.PlainText).join('')}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+    </details>
+  )
+}
 
 <style>
   .table-of-contents {
+    margin: 1.5rem 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
   }
-  .table-of-contents > a {
+  summary {
+    padding: 1rem 1.1rem;
+    color: var(--fg);
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  summary span {
+    margin-left: 0.6rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  nav {
+    max-height: min(24rem, 60vh);
+    overflow-y: auto;
+    padding: 0 0.7rem 0.7rem;
+    border-top: 1px solid var(--border);
+    scrollbar-color: var(--muted) var(--surface);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0 0;
+  }
+  a {
     display: block;
-    line-height: 1.8rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-    text-decoration: underline;
+    padding: 0.4rem 0.5rem;
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-decoration: none;
   }
-  .table-of-contents > a:hover {
-    background: rgba(241, 241, 239, 1) !important;
+  a:hover {
+    color: var(--fg);
+    background: var(--border);
   }
-  .table-of-contents > a.indent-1 {
-    padding-left: 1.5rem;
+  a.indent-1 {
+    padding-left: 1.4rem;
   }
-  .table-of-contents > a.indent-2 {
-    padding-left: 3rem;
+  a.indent-2 {
+    padding-left: 2.3rem;
   }
 </style>
