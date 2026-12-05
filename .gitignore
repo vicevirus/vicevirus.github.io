@@ -2,6 +2,7 @@
 dist/
 .output/
 .astro/
+.cache/
 
 # dependencies
 node_modules/

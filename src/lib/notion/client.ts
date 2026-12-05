@@ -1,14 +1,10 @@
-import fs, { createWriteStream } from 'node:fs'
-import { pipeline } from 'node:stream/promises'
-import axios, { type AxiosResponse } from 'axios'
-import sharp from 'sharp'
+import fs from 'node:fs'
 import retry from 'async-retry'
-import ExifTransformer from 'exif-be-gone'
+import { downloadAsset } from './asset-cache'
 import {
   NOTION_API_SECRET,
   DATABASE_ID,
   NUMBER_OF_POSTS_PER_PAGE,
-  REQUEST_TIMEOUT_MS,
 } from '../../server-constants'
 import type * as responses from './responses'
 import type * as requestParams from './request-params'
@@ -66,6 +62,10 @@ const client = new Client({
 let postsCache: Post[] | null = null
 let dbCache: Database | null = null
 let dbResponseCache: responses.RetrieveDatabaseResponse | null = null
+const blockChildrenCache = new Map<
+  string,
+  Promise<responses.BlockObject[]>
+>()
 
 const numberOfRetry = 2
 
@@ -241,45 +241,7 @@ export async function getNumberOfPagesByTag(tagName: string): Promise<number> {
 }
 
 export async function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
-  let results: responses.BlockObject[] = []
-
-  if (fs.existsSync(`tmp/${blockId}.json`)) {
-    results = JSON.parse(fs.readFileSync(`tmp/${blockId}.json`, 'utf-8'))
-  } else {
-    const params: requestParams.RetrieveBlockChildren = {
-      block_id: blockId,
-    }
-
-    while (true) {
-      const res = await retry(
-        async (bail) => {
-          try {
-            return (await client.blocks.children.list(
-              params
-            )) as responses.RetrieveBlockChildrenResponse
-          } catch (error: unknown) {
-            if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
-                bail(error)
-              }
-            }
-            throw error
-          }
-        },
-        {
-          retries: numberOfRetry,
-        }
-      )
-
-      results = results.concat(res.results)
-
-      if (!res.has_more) {
-        break
-      }
-
-      params['start_cursor'] = res.next_cursor as string
-    }
-  }
+  const results = await _getBlockChildren(blockId)
 
   const allBlocks = results.map((blockObject) => _buildBlock(blockObject))
 
@@ -389,38 +351,7 @@ export async function getAllTags(): Promise<SelectProperty[]> {
 }
 
 export async function downloadFile(url: URL) {
-  let res!: AxiosResponse
-  try {
-    res = await axios({
-      method: 'get',
-      url: url.toString(),
-      timeout: REQUEST_TIMEOUT_MS,
-      responseType: 'stream',
-    })
-  } catch (err) {
-    console.log(err)
-    return Promise.resolve()
-  }
-
-  if (!res || res.status != 200) {
-    console.log(res)
-    return Promise.resolve()
-  }
-
-  const dir = './public/notion/' + url.pathname.split('/').slice(-2)[0]
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir)
-  }
-
-  const filename = decodeURIComponent(url.pathname.split('/').slice(-1)[0])
-  const filepath = `${dir}/${filename}`
-
-  const writeStream = createWriteStream(filepath)
-  if (res.headers['content-type'] === 'image/jpeg') {
-    await pipeline(res.data, sharp().rotate(), new ExifTransformer(), writeStream)
-  } else {
-    await pipeline(res.data, new ExifTransformer(), writeStream)
-  }
+  await downloadAsset(url)
 }
 
 export async function getDatabase(): Promise<Database> {
@@ -789,46 +720,66 @@ function _buildBlock(blockObject: responses.BlockObject): Block {
   return block
 }
 
-async function _getTableRows(blockId: string): Promise<TableRow[]> {
-  let results: responses.BlockObject[] = []
-
-  if (fs.existsSync(`tmp/${blockId}.json`)) {
-    results = JSON.parse(fs.readFileSync(`tmp/${blockId}.json`, 'utf-8'))
-  } else {
-    const params: requestParams.RetrieveBlockChildren = {
-      block_id: blockId,
-    }
-
-    while (true) {
-      const res = await retry(
-        async (bail) => {
-          try {
-            return (await client.blocks.children.list(
-              params
-            )) as responses.RetrieveBlockChildrenResponse
-          } catch (error: unknown) {
-            if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
-                bail(error)
-              }
-            }
-            throw error
-          }
-        },
-        {
-          retries: numberOfRetry,
-        }
-      )
-
-      results = results.concat(res.results)
-
-      if (!res.has_more) {
-        break
-      }
-
-      params['start_cursor'] = res.next_cursor as string
-    }
+function _getBlockChildren(
+  blockId: string
+): Promise<responses.BlockObject[]> {
+  const cached = blockChildrenCache.get(blockId)
+  if (cached) {
+    return cached
   }
+
+  const pending = _retrieveBlockChildren(blockId).catch((error) => {
+    blockChildrenCache.delete(blockId)
+    throw error
+  })
+  blockChildrenCache.set(blockId, pending)
+  return pending
+}
+
+async function _retrieveBlockChildren(
+  blockId: string
+): Promise<responses.BlockObject[]> {
+  if (fs.existsSync(`tmp/${blockId}.json`)) {
+    return JSON.parse(fs.readFileSync(`tmp/${blockId}.json`, 'utf-8'))
+  }
+
+  const results: responses.BlockObject[] = []
+  const params: requestParams.RetrieveBlockChildren = {
+    block_id: blockId,
+  }
+
+  while (true) {
+    const res = await retry(
+      async (bail) => {
+        try {
+          return (await client.blocks.children.list(
+            params
+          )) as responses.RetrieveBlockChildrenResponse
+        } catch (error: unknown) {
+          if (error instanceof APIResponseError) {
+            if (error.status && error.status >= 400 && error.status < 500) {
+              bail(error)
+            }
+          }
+          throw error
+        }
+      },
+      {
+        retries: numberOfRetry,
+      }
+    )
+
+    results.push(...res.results)
+    if (!res.has_more) {
+      return results
+    }
+
+    params.start_cursor = res.next_cursor as string
+  }
+}
+
+async function _getTableRows(blockId: string): Promise<TableRow[]> {
+  const results = await _getBlockChildren(blockId)
 
   return results.map((blockObject) => {
     const tableRow: TableRow = {
@@ -855,45 +806,7 @@ async function _getTableRows(blockId: string): Promise<TableRow[]> {
 }
 
 async function _getColumns(blockId: string): Promise<Column[]> {
-  let results: responses.BlockObject[] = []
-
-  if (fs.existsSync(`tmp/${blockId}.json`)) {
-    results = JSON.parse(fs.readFileSync(`tmp/${blockId}.json`, 'utf-8'))
-  } else {
-    const params: requestParams.RetrieveBlockChildren = {
-      block_id: blockId,
-    }
-
-    while (true) {
-      const res = await retry(
-        async (bail) => {
-          try {
-            return (await client.blocks.children.list(
-              params
-            )) as responses.RetrieveBlockChildrenResponse
-          } catch (error: unknown) {
-            if (error instanceof APIResponseError) {
-              if (error.status && error.status >= 400 && error.status < 500) {
-                bail(error)
-              }
-            }
-            throw error
-          }
-        },
-        {
-          retries: numberOfRetry,
-        }
-      )
-
-      results = results.concat(res.results)
-
-      if (!res.has_more) {
-        break
-      }
-
-      params['start_cursor'] = res.next_cursor as string
-    }
-  }
+  const results = await _getBlockChildren(blockId)
 
   return await Promise.all(
     results.map(async (blockObject) => {

@@ -1,10 +1,11 @@
 ---
 import { PUBLIC_GA_TRACKING_ID, ENABLE_LIGHTBOX } from '../server-constants.ts'
-import { getDatabase } from '../lib/notion/client.ts'
+import { getDatabase, getAllTags } from '../lib/notion/client.ts'
 import { getNavLink, getStaticFilePath, filePath } from '../lib/blog-helpers.ts'
 import 'prismjs/themes/prism-tomorrow.css'
 import 'katex/dist/katex.min.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
+import BlogTagsLink from '../components/BlogTagsLink.astro'
 
 export interface Props {
   title: string
@@ -15,7 +16,7 @@ export interface Props {
 
 const { title = '', description = '', path = '/', ogImage = '' } = Astro.props
 
-const database = await getDatabase()
+const [database, tags] = await Promise.all([getDatabase(), getAllTags()])
 
 const siteTitle = title ? `${title} - ${database.Title}` : database.Title
 const siteDescription = description ? description : database.Description
@@ -116,11 +117,18 @@ if (database.Cover) {
               <div class="description">
                 <p>{database.Description}</p>
               </div>
+              <div class="category-navigation">
+                <BlogTagsLink heading="Tags / Categories" tags={tags} />
+              </div>
               
             </header>
             
 
             <slot name="main" />
+
+            <aside>
+              <slot name="aside" />
+            </aside>
 
             <footer>
               <div>
@@ -135,9 +143,6 @@ if (database.Cover) {
           </div>
         </main>
 
-        <aside>
-          <slot name="aside" />
-        </aside>
       </div>
     </div>
 
@@ -172,43 +177,25 @@ if (database.Cover) {
   }
 
   .container > div {
-    display: flex;
-    max-width: 1440px;
+    max-width: 1120px;
     margin: 0 auto;
   }
-  @media (max-width: 960px) {
-    .container > div {
-      display: block;
-    }
-  }
 
-  main {
-    flex: 1;
-    min-width: 0;
-    order: 2;
-    justify-content: space-between;
-  }
-  @media (max-width: 960px) {
-    main {
-      order: 1;
-    }
+  .category-navigation {
+    margin-top: 1rem;
   }
 
   aside {
-    order: 1;
-    flex: 0 0 200px;
-    width: 200px;
-    padding: 32px 16px;
-    background-color: transparent;
-    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--border);
   }
-  @media (max-width: 960px) {
-    aside {
-      order: 2;
-      width: 100%;
-      border-right: 0;
-      border-top: 1px solid var(--border);
-    }
+  aside:not(:has(:global(.blog-posts-link))) {
+    display: none;
+  }
+  aside :global(.aside) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 1.5rem;
   }
 
   div.cover {

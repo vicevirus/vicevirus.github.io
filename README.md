@@ -99,9 +99,9 @@ pnpm run dev
 
 ### Reading theme
 
-- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. Desktop listings use a wider column beside a slim sidebar; individual posts retain their bounded reading width.
-- Posts use 18px body text with larger paragraph gaps. The sidebar moves below the article on screens up to 960px wide.
-- The sidebar hides empty post sections, keeps recent links compact, and uses a native collapsible category menu instead of an always-visible tag wall.
+- The shared dark palette and responsive reading column live in `src/layouts/Layout.astro`. Listings use a wider centered column; individual posts retain their bounded reading width. There is no empty sidebar rail.
+- Posts use 18px body text with larger paragraph gaps. Related and recent posts appear below the content.
+- The header category menu shows category names on a first visit, remembers open/closed state in local storage, and highlights the active tag (including paginated tag routes).
 - Tables of contents preserve their inline layout and dark hover styling. A persistent **Contents** button opens a native browser popover, closes on selection or Escape, and stays available without scrolling back up. Repeated heading names receive distinct anchors so each menu item reaches its own section.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
@@ -111,6 +111,8 @@ pnpm run dev
 - Sitemap generation uses the official Astro integration (`/sitemap-index.xml`), not a crawl of the previous live site. Math uses bundled KaTeX styles; diagrams use Mermaid's current rendering API.
 - `pnpm run cache:fetch` fetches published Notion blocks into the local `tmp/` cache without Nx or a cloud cache service. Run `pnpm run cache:purge` before a fresh build if the cache is stale.
 - Native dependency build permissions and the security update for the native installer's archive library are recorded in `pnpm-workspace.yaml`. `pnpm run lint` uses ESLint's flat configuration.
+- Actions restores `.cache/` across builds. Bookmark HTML uses HTTP freshness and revalidation via `make-fetch-happen`; processed assets use ETag/Last-Modified revalidation and integrity-checked `cacache` storage. `no-store` responses are not retained. Signed authentication parameters are excluded from asset cache identities.
+- Raw Notion block requests and duplicate downloads/previews share in-flight promises within a build. Notion text is fetched afresh each build unless the explicit `tmp/` cache command was used; Actions does not persist `tmp/`.
 
 ### For more information
 

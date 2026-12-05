@@ -3,7 +3,6 @@ import { NUMBER_OF_POSTS_PER_PAGE } from '../server-constants.ts'
 import {
   getPosts,
   getRankedPosts,
-  getAllTags,
   getNumberOfPages,
 } from '../lib/notion/client.ts'
 import Layout from '../layouts/Layout.astro'
@@ -16,13 +15,11 @@ import PostExcerpt from '../components/PostExcerpt.astro'
 import ReadMoreLink from '../components/ReadMoreLink.astro'
 import Pagination from '../components/Pagination.astro'
 import BlogPostsLink from '../components/BlogPostsLink.astro'
-import BlogTagsLink from '../components/BlogTagsLink.astro'
 import styles from '../styles/blog.module.css'
 
-const [posts, rankedPosts, tags, numberOfPages] = await Promise.all([
+const [posts, rankedPosts, numberOfPages] = await Promise.all([
   getPosts(NUMBER_OF_POSTS_PER_PAGE),
   getRankedPosts(),
-  getAllTags(),
   getNumberOfPages(),
 ])
 ---
@@ -53,6 +50,5 @@ const [posts, rankedPosts, tags, numberOfPages] = await Promise.all([
 
   <div slot="aside" class={styles.aside}>
     <BlogPostsLink heading="Recommended" posts={rankedPosts} />
-    <BlogTagsLink heading="Tags/Categories" tags={tags} />
   </div>
 </Layout>

@@ -1,3 +1,4 @@
+import makeFetchHappen from 'make-fetch-happen'
 import { BASE_PATH, REQUEST_TIMEOUT_MS } from '../server-constants'
 import type {
   Block,
@@ -85,29 +86,49 @@ const _extractTargetBlockFromColums = (
     .flat()
 }
 
+// Keep settled promises too: repeated previews share one request per build,
+// including unavailable URLs that would otherwise time out once per post.
+const bookmarkHTMLRequests = new Map<string, Promise<string>>()
+
+const getBookmarkHTML = (url: URL): Promise<string> => {
+  const key = url.toString()
+  const existing = bookmarkHTMLRequests.get(key)
+  if (existing) return existing
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => {
+    controller.abort()
+  }, REQUEST_TIMEOUT_MS)
+  const options = {
+    cachePath: '.cache/bookmarks',
+    cache: 'default' as const,
+    retry: 0,
+    signal: controller.signal,
+  }
+  const request = makeFetchHappen(key, options)
+    .then((res) => {
+      if (!res.ok) {
+        controller.abort()
+        return ''
+      }
+      return res.text()
+    })
+    .catch(() => {
+      console.log('Request was aborted')
+      return ''
+    })
+    .finally(() => {
+      clearTimeout(timeout)
+    })
+
+  bookmarkHTMLRequests.set(key, request)
+  return request
+}
+
 export const buildURLToHTMLMap = async (
   urls: URL[]
 ): Promise<{ [key: string]: string }> => {
-  const htmls: string[] = await Promise.all(
-    urls.map(async (url: URL) => {
-      const controller = new AbortController()
-      const timeout = setTimeout(() => {
-        controller.abort()
-      }, REQUEST_TIMEOUT_MS)
-
-      return fetch(url.toString(), { signal: controller.signal })
-        .then((res) => {
-          return res.text()
-        })
-        .catch(() => {
-          console.log('Request was aborted')
-          return ''
-        })
-        .finally(() => {
-          clearTimeout(timeout)
-        })
-    })
-  )
+  const htmls: string[] = await Promise.all(urls.map(getBookmarkHTML))
 
   return urls.reduce((acc: { [key: string]: string }, url, i) => {
     if (htmls[i]) {

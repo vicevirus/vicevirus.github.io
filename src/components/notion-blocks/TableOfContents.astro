@@ -22,12 +22,12 @@ const titleId = `${panelId}-title`
         Contents
       </button>
       <nav id={panelId} popover data-contents-popover aria-labelledby={titleId}>
-        <header>
-          <h2 id={titleId}>On this page</h2>
+        <div class="contents-panel-header">
+          <h2 class="contents-title" id={titleId}>On this page</h2>
           <button popovertarget={panelId} popovertargetaction="hide" aria-label="Close contents">
             <X size={20} aria-hidden="true" />
           </button>
-        </header>
+        </div>
         <ContentsLinks headings={headings} color={block.TableOfContents.Color} />
       </nav>
     </>
@@ -36,6 +36,17 @@ const titleId = `${panelId}-title`
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-contents-popover]').forEach((panel) => {
+    const updateCurrent = () => {
+      panel.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
+        if (location.hash && link.hash === location.hash) {
+          link.setAttribute('aria-current', 'location')
+        } else {
+          link.removeAttribute('aria-current')
+        }
+      })
+    }
+    panel.addEventListener('toggle', updateCurrent)
+    window.addEventListener('hashchange', updateCurrent)
     panel.addEventListener('click', (event) => {
       if (event.target instanceof Element && event.target.closest('a[href^="#"]')) {
         panel.hidePopover()
@@ -69,8 +80,8 @@ const titleId = `${panelId}-title`
   nav[popover] {
     position: fixed;
     inset: auto 1rem calc(4.5rem + env(safe-area-inset-bottom)) auto;
-    width: min(22rem, calc(100vw - 2rem));
-    max-height: min(60dvh, 32rem);
+    width: min(20rem, calc(100vw - 2rem));
+    max-height: min(50dvh, 26rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     margin: 0;
@@ -82,37 +93,59 @@ const titleId = `${panelId}-title`
     box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
     scrollbar-color: var(--muted) var(--surface);
   }
-  header {
+  .contents-panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
+    gap: 0.6rem;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--border);
   }
-  h2 {
+  .contents-title {
     margin: 0;
-    font-size: 1rem;
-    line-height: 1.5;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
-  header button {
+  .contents-panel-header button {
     display: inline-flex;
-    padding: 0.5rem;
+    padding: 0.3rem;
     border: 0;
     border-radius: 5px;
     background: transparent;
     color: var(--muted);
     cursor: pointer;
   }
-  header button:hover {
+  .contents-panel-header button:hover {
     color: var(--fg);
     background: var(--border);
   }
   nav :global(.table-of-contents > a) {
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
+    padding: 0.4rem 0.5rem;
     color: var(--fg);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-decoration: none;
   }
   nav :global(.table-of-contents > a:hover) {
+    background: var(--border);
+  }
+  nav :global(.table-of-contents > a.indent-0) {
+    font-weight: 600;
+  }
+  nav :global(.table-of-contents > a.indent-1) {
+    padding-left: 1rem;
+    color: var(--muted);
+  }
+  nav :global(.table-of-contents > a.indent-2) {
+    padding-left: 1.5rem;
+    color: var(--muted);
+  }
+  nav :global(.table-of-contents > a[aria-current='location']) {
+    color: var(--accent);
     background: var(--border);
   }
 </style>
