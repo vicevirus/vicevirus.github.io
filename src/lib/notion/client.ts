@@ -1,5 +1,6 @@
 import fs, { createWriteStream } from 'node:fs'
-import axios, { AxiosResponse } from 'axios'
+import { pipeline } from 'node:stream/promises'
+import axios, { type AxiosResponse } from 'axios'
 import sharp from 'sharp'
 import retry from 'async-retry'
 import ExifTransformer from 'exif-be-gone'
@@ -51,8 +52,12 @@ import type {
   Mention,
   Reference,
 } from '../interfaces'
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-import { Client, APIResponseError } from '@notionhq/client'
+import {
+  Client,
+  APIResponseError,
+  isFullDatabase,
+  isFullPage,
+} from '@notionhq/client'
 
 const client = new Client({
   auth: NOTION_API_SECRET,
@@ -60,6 +65,7 @@ const client = new Client({
 
 let postsCache: Post[] | null = null
 let dbCache: Database | null = null
+let dbResponseCache: responses.RetrieveDatabaseResponse | null = null
 
 const numberOfRetry = 2
 
@@ -68,8 +74,15 @@ export async function getAllPosts(): Promise<Post[]> {
     return Promise.resolve(postsCache)
   }
 
-  const params: requestParams.QueryDatabase = {
-    database_id: DATABASE_ID,
+  const database = await _getDatabaseResponse()
+  // Existing blog databases have one data source; retain their original table.
+  const dataSource = database.data_sources[0]
+  if (!dataSource) {
+    throw new Error(`Notion database ${DATABASE_ID} has no data sources`)
+  }
+
+  const params: requestParams.QueryDataSource = {
+    data_source_id: dataSource.id,
     filter: {
       and: [
         {
@@ -100,9 +113,7 @@ export async function getAllPosts(): Promise<Post[]> {
     const res = await retry(
       async (bail) => {
         try {
-          return (await client.databases.query(
-            params as any // eslint-disable-line @typescript-eslint/no-explicit-any
-          )) as responses.QueryDatabaseResponse
+          return await client.dataSources.query(params)
         } catch (error: unknown) {
           if (error instanceof APIResponseError) {
             if (error.status && error.status >= 400 && error.status < 500) {
@@ -117,7 +128,9 @@ export async function getAllPosts(): Promise<Post[]> {
       }
     )
 
-    results = results.concat(res.results)
+    results = results.concat(
+      res.results.filter(isFullPage) as responses.PageObject[]
+    )
 
     if (!res.has_more) {
       break
@@ -242,7 +255,7 @@ export async function getAllBlocksByBlockId(blockId: string): Promise<Block[]> {
         async (bail) => {
           try {
             return (await client.blocks.children.list(
-              params as any // eslint-disable-line @typescript-eslint/no-explicit-any
+              params
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
@@ -338,7 +351,7 @@ export async function getBlock(blockId: string): Promise<Block> {
     async (bail) => {
       try {
         return (await client.blocks.retrieve(
-          params as any // eslint-disable-line @typescript-eslint/no-explicit-any
+          params
         )) as responses.RetrieveBlockResponse
       } catch (error: unknown) {
         if (error instanceof APIResponseError) {
@@ -403,14 +416,11 @@ export async function downloadFile(url: URL) {
   const filepath = `${dir}/${filename}`
 
   const writeStream = createWriteStream(filepath)
-  const rotate = sharp().rotate()
-
-  let stream = res.data
-
   if (res.headers['content-type'] === 'image/jpeg') {
-    stream = stream.pipe(rotate)
+    await pipeline(res.data, sharp().rotate(), new ExifTransformer(), writeStream)
+  } else {
+    await pipeline(res.data, new ExifTransformer(), writeStream)
   }
-  stream.pipe(new ExifTransformer()).pipe(writeStream)
 }
 
 export async function getDatabase(): Promise<Database> {
@@ -418,29 +428,7 @@ export async function getDatabase(): Promise<Database> {
     return Promise.resolve(dbCache)
   }
 
-  const params: requestParams.RetrieveDatabase = {
-    database_id: DATABASE_ID,
-  }
-
-  const res = await retry(
-    async (bail) => {
-      try {
-        return (await client.databases.retrieve(
-          params as any // eslint-disable-line @typescript-eslint/no-explicit-any
-        )) as responses.RetrieveDatabaseResponse
-      } catch (error: unknown) {
-        if (error instanceof APIResponseError) {
-          if (error.status && error.status >= 400 && error.status < 500) {
-            bail(error)
-          }
-        }
-        throw error
-      }
-    },
-    {
-      retries: numberOfRetry,
-    }
-  )
+  const res = await _getDatabaseResponse()
 
   let icon: FileObject | Emoji | null = null
   if (res.icon) {
@@ -481,6 +469,40 @@ export async function getDatabase(): Promise<Database> {
 
   dbCache = database
   return database
+}
+
+async function _getDatabaseResponse(): Promise<responses.RetrieveDatabaseResponse> {
+  if (dbResponseCache !== null) {
+    return dbResponseCache
+  }
+
+  const params: requestParams.RetrieveDatabase = {
+    database_id: DATABASE_ID,
+  }
+  const res = await retry(
+    async (bail) => {
+      try {
+        const database = await client.databases.retrieve(params)
+        if (!isFullDatabase(database)) {
+          throw new Error(`Cannot read Notion database ${DATABASE_ID}`)
+        }
+        return database as responses.RetrieveDatabaseResponse
+      } catch (error: unknown) {
+        if (error instanceof APIResponseError) {
+          if (error.status && error.status >= 400 && error.status < 500) {
+            bail(error)
+          }
+        }
+        throw error
+      }
+    },
+    {
+      retries: numberOfRetry,
+    }
+  )
+
+  dbResponseCache = res
+  return res
 }
 
 function _buildBlock(blockObject: responses.BlockObject): Block {
@@ -738,12 +760,13 @@ function _buildBlock(blockObject: responses.BlockObject): Block {
         block.Table = table
       }
       break
-    case 'column_list':
+    case 'column_list': {
       const columnList: ColumnList = {
         Columns: [],
       }
       block.ColumnList = columnList
       break
+    }
     case 'table_of_contents':
       if (blockObject.table_of_contents) {
         const tableOfContents: TableOfContents = {
@@ -781,7 +804,7 @@ async function _getTableRows(blockId: string): Promise<TableRow[]> {
         async (bail) => {
           try {
             return (await client.blocks.children.list(
-              params as any // eslint-disable-line @typescript-eslint/no-explicit-any
+              params
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {
@@ -846,7 +869,7 @@ async function _getColumns(blockId: string): Promise<Column[]> {
         async (bail) => {
           try {
             return (await client.blocks.children.list(
-              params as any // eslint-disable-line @typescript-eslint/no-explicit-any
+              params
             )) as responses.RetrieveBlockChildrenResponse
           } catch (error: unknown) {
             if (error instanceof APIResponseError) {

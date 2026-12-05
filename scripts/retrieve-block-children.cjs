@@ -1,5 +1,5 @@
-const fs = require('fs');
-const { setTimeout } = require('timers/promises');
+const fs = require('node:fs');
+const { setTimeout } = require('node:timers/promises');
 const { Client } = require('@notionhq/client');
 
 const notion = new Client({ auth: process.env.NOTION_API_SECRET });
@@ -38,7 +38,7 @@ const retrieveAndWriteBlockChildren = async (blockId) => {
 
   fs.writeFileSync(`tmp/${blockId}.json`, JSON.stringify(results));
 
-  results.forEach(async (block) => {
+  for (const block of results) {
     if (
       block.type === 'synced_block' &&
       block.synced_block.synced_from &&
@@ -55,7 +55,7 @@ const retrieveAndWriteBlockChildren = async (blockId) => {
     } else if (block.has_children) {
       await retrieveAndWriteBlockChildren(block.id);
     }
-  });
+  }
 };
 
 const retrieveAndWriteBlock = async (blockId) => {
@@ -76,5 +76,9 @@ const retrieveAndWriteBlock = async (blockId) => {
 
 (async () => {
   const blockId = process.argv[2];
+  fs.mkdirSync('tmp', { recursive: true });
   await retrieveAndWriteBlockChildren(blockId);
-})();
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

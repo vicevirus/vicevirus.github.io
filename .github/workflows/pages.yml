@@ -27,15 +27,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate sitemap
-        run: node sitemapper.js
 
       - name: Build from Notion
         run: pnpm run build

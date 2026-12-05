@@ -1,17 +1,23 @@
-import fs from 'node:fs'
-import { execSync } from 'child_process'
+import { cp, mkdir } from 'node:fs/promises'
 import type { AstroIntegration } from 'astro'
 
-export default (): AstroIntegration => ({
-  name: 'public-notion-copier',
-  hooks: {
-    'astro:build:done': async ({ dir }) => {
-      const outDir = new URL('notion', dir.href).pathname
-      if (!fs.existsSync(outDir)) {
-        fs.mkdirSync(outDir)
-      }
+export default (): AstroIntegration => {
+  let publicDir: URL
 
-      execSync(`cp -n -r public/notion/* ${outDir} || true`)
+  return {
+    name: 'public-notion-copier',
+    hooks: {
+      'astro:config:done': ({ config }) => {
+        publicDir = config.publicDir
+      },
+      'astro:build:done': async ({ dir }) => {
+        const outDir = new URL('notion/', dir)
+        await mkdir(outDir, { recursive: true })
+        await cp(new URL('notion/', publicDir), outDir, {
+          recursive: true,
+          force: false,
+        })
+      },
     },
-  },
-})
+  }
+}

@@ -2,101 +2,52 @@
   "name": "astro-notion-blog",
   "type": "module",
   "version": "0.6.3",
-  "packageManager": "pnpm@8.15.9",
+  "packageManager": "pnpm@12.26.0",
   "private": true,
+  "engines": {
+    "node": ">=24.16.0"
+  },
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
-    "build:cached": "npm run cache:fetch && astro build",
+    "build:cached": "pnpm run cache:fetch && astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "lint": "eslint --ext .js,.ts,.astro src",
-    "format": "npx prettier --write .",
+    "lint": "eslint src scripts astro.config.mjs",
+    "format": "prettier --write .",
     "cache:fetch": "node scripts/blog-contents-cache.cjs",
-    "cache:purge": "nx reset && rm -f tmp/*",
-    "_fetch-notion-blocks": "node scripts/retrieve-block-children.cjs"
+    "cache:purge": "node -e \"require('node:fs').rmSync('tmp', { recursive: true, force: true })\""
   },
   "dependencies": {
-    "@astrojs/react": "^2.2.0",
-    "@astrojs/rss": "^2.4.2",
-    "@astrojs/sitemap": "^3.1.1",
-    "@notionhq/client": "^2.2.5",
-    "@supercharge/promise-pool": "^2.4.0",
-    "@types/node-fetch": "^2.6.6",
-    "astro": "^2.5.6",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@notionhq/client": "^5.34.0",
+    "@supercharge/promise-pool": "^3.3.0",
+    "astro": "^7.4.14",
     "async-retry": "^1.3.3",
-    "axios": "^1.4.0",
-    "exif-be-gone": "^1.3.2",
-    "katex": "^0.16.7",
-    "mermaid": "^10.1.0",
-    "metascraper": "^5.34.4",
-    "metascraper-description": "^5.34.4",
-    "metascraper-image": "^5.34.4",
-    "metascraper-title": "^5.34.4",
-    "prismjs": "^1.29.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "sharp": "^0.32.4",
-    "sitemap-generator": "^7.5.2"
+    "axios": "^1.22.0",
+    "exif-be-gone": "^1.5.1",
+    "katex": "^0.19.1",
+    "mermaid": "^12.4.1",
+    "metascraper": "^5.58.11",
+    "metascraper-description": "^5.58.11",
+    "metascraper-image": "^5.58.11",
+    "metascraper-title": "^5.58.11",
+    "prismjs": "^1.30.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@nrwl/nx-cloud": "^16.0.4",
-    "@types/async-retry": "^1.4.5",
-    "@types/js-base64": "^3.3.1",
-    "@types/metascraper": "^5.14.1",
-    "@types/metascraper-description": "^5.14.1",
-    "@types/metascraper-image": "^5.14.0",
-    "@types/metascraper-title": "^5.14.0",
-    "@typescript-eslint/eslint-plugin": "^5.59.6",
-    "@typescript-eslint/parser": "^5.59.6",
+    "@eslint/js": "^10.0.1",
+    "@types/async-retry": "^1.4.9",
+    "@types/node": "^24.19.4",
     "cli-progress": "^3.12.0",
-    "eslint": "^8.41.0",
-    "eslint-plugin-astro": "^0.27.0",
-    "node-fetch": "^3.3.2",
-    "nx": "^15.9.7"
-  },
-  "nx": {
-    "targets": {
-      "_fetch-notion-blocks": {
-        "inputs": [
-          "!{projectRoot}/**/*",
-          "!{projectRoot}/**/.*",
-          "!{projectRoot}/**/.*/**/*",
-          {
-            "env": "DATABASE_ID"
-          }
-        ],
-        "outputs": [
-          "{projectRoot}/tmp"
-        ]
-      }
-    },
-    "includedScripts": [
-      "_fetch-notion-blocks"
-    ]
-  },
-  "pnpm": {
-    "overrides": {
-      "postcss@<8.4.31": ">=8.4.31",
-      "zod@<=3.22.2": ">=3.22.3",
-      "sharp@<0.32.6": ">=0.32.6",
-      "vite@>=4.4.0 <4.4.12": ">=4.4.12",
-      "vite@>=4.0.0 <=4.5.1": ">=4.5.2",
-      "follow-redirects@<1.15.4": ">=1.15.4",
-      "async@>=2.0.0 <2.6.4": ">=2.6.4",
-      "undici@<5.26.2": ">=5.26.2",
-      "axios@>=1.0.0 <1.6.0": ">=1.6.0",
-      "ip@=2.0.0": ">=2.0.1",
-      "katex@>=0.11.0 <0.16.10": ">=0.16.10",
-      "katex@>=0.15.4 <0.16.10": ">=0.16.10",
-      "katex@>=0.10.0-beta <0.16.10": ">=0.16.10",
-      "follow-redirects@<=1.15.5": ">=1.15.6",
-      "@babel/traverse@<7.23.2": ">=7.23.2",
-      "vite@>=4.0.0 <=4.5.2": ">=4.5.3",
-      "tar@<6.2.1": ">=6.2.1",
-      "undici@<5.28.4": ">=5.28.4",
-      "undici@<=5.28.2": ">=5.28.3"
-    }
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

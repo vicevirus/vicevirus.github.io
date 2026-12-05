@@ -23,7 +23,7 @@ import '../../../../../styles/notion-color.css'
 export async function getStaticPaths() {
   const allTags = await getAllTags()
 
-  let params = []
+  const params = []
 
   await Promise.all(
     allTags.map((tag: SelectProperty) => {

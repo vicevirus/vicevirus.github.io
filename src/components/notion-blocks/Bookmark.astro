@@ -4,7 +4,7 @@ import metascraperDescription from 'metascraper-description'
 import metascraperImage from 'metascraper-image'
 import metascraperTitle from 'metascraper-title'
 import { isAmazonURL } from '../../lib/blog-helpers.ts'
-import * as interfaces from '../../lib/interfaces.ts'
+import type * as interfaces from '../../lib/interfaces.ts'
 
 export interface Props {
   block: interfaces.Block
@@ -28,7 +28,7 @@ try {
     ])
     const html = urlMap[url.toString()]
     if (html) {
-      metadata = await metascraper({ html, url })
+      metadata = await metascraper({ html, url: url.toString() })
     }
   }
 } catch (err) {

@@ -60,7 +60,7 @@ astro-notion-blog enables you to create a blog using [Notion](https://www.notion
 10. In "Build settings" section,
     1. Select "Astro" as "Framework preset"
     2. Open "Environment Variables (advanced)" and set `NODE_VERSION`, `NOTION_API_SECRET` and `DATABASE_ID`
-       - `NODE_VERSION` is `v18.16.0` or higher
+       - `NODE_VERSION` is `24.16.0` or higher
        - [How to deploy a site with Git](https://docs.astro.build/en/guides/deploy/cloudflare/#how-to-deploy-a-site-with-git) is helpful
 
 <img src="https://user-images.githubusercontent.com/1063435/213967061-06f488fe-0b42-40a5-8f19-ac441f0168ff.png" width="400">
@@ -75,7 +75,7 @@ Please note that the astro-notion-blog requires manual deployment every time you
 
 ### Additional requirements
 
-- Node.js v18 or higher
+- Node.js 24.16.0 or higher and pnpm 12.26.0
 
 ### Steps
 
@@ -89,8 +89,9 @@ export DATABASE_ID=<YOUR_DATABASE_ID>
 2. Install dependencies and start local server
 
 ```sh
-npm install
-npm run dev
+npm install --global pnpm@12.26.0
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 3. Open [http://localhost:3000](http://localhost:3000) in your browser
@@ -102,7 +103,11 @@ npm run dev
 - Posts use 18px body text with larger paragraph gaps. The sidebar moves below the article on screens up to 960px wide.
 - Code highlighting reuses the bundled [Prism Tomorrow Night theme](https://prismjs.com/); code blocks scroll independently on narrow screens.
 - `src/styles/notion-color.css` maps Notion text colours, highlights, and tags to dark-mode colours. Continue writing and publishing in Notion as before.
-- Pushing to `main`, manually running **Publish blog to Pages**, or the weekly schedule runs `.github/workflows/pages.yml`. It uses Node.js 22, pnpm 8.15.9 (from `package.json`) with the committed lockfile, and the existing `NOTION_API_SECRET` and `DATABASE_ID` repository secrets. The build uploads one Pages artifact; the separate deployment job publishes it to the existing `github-pages` environment.
+- Pushing to `main`, manually running **Publish blog to Pages**, or the weekly schedule runs `.github/workflows/pages.yml`. It uses Node.js 24, pnpm 12.26.0 (from `package.json`) with the committed lockfile, and the existing `NOTION_API_SECRET` and `DATABASE_ID` repository secrets. The build uploads one Pages artifact; the separate deployment job publishes it to the existing `github-pages` environment.
+- The app uses Astro 7 and the current Notion data-source API. `DATABASE_ID` still identifies the database; the integration discovers its first data source without another secret.
+- Sitemap generation uses the official Astro integration (`/sitemap-index.xml`), not a crawl of the previous live site. Math uses bundled KaTeX styles; diagrams use Mermaid's current rendering API.
+- `pnpm run cache:fetch` fetches published Notion blocks into the local `tmp/` cache without Nx or a cloud cache service. Run `pnpm run cache:purge` before a fresh build if the cache is stale.
+- Native dependency build permissions and the security update for the native installer's archive library are recorded in `pnpm-workspace.yaml`. `pnpm run lint` uses ESLint's flat configuration.
 
 ### For more information
 
